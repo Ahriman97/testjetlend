@@ -1,0 +1,7 @@
+.git
+.idea
+.ruff_cache
+.pytest_cache
+__pycache__
+*.pyc
+data/db.sqlite3

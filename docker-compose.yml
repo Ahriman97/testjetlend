@@ -1,0 +1,19 @@
+services:
+  migrate:
+    build: .
+    command: python manage.py migrate
+    volumes:
+      - ./data:/app/data
+
+  app:
+    build: .
+    command: python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      ALLOWED_HOSTS: localhost,127.0.0.1,0.0.0.0
+    depends_on:
+      migrate:
+        condition: service_completed_successfully

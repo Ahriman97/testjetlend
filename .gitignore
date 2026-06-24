@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
-*.sqlite3
+data/db.sqlite3
+data/db.sqlite3-journal
 .ruff_cache/
 .venv/
 .idea/
