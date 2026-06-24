@@ -26,41 +26,23 @@ def other_category(db) -> Category:
 
 @pytest.fixture
 def good(db, category) -> Good:
-    return Good.objects.create(
-        name="phone",
-        price="100.00",
-        category_id=category.id,
-        exclude_from_promotions=False,
-    )
+    return Good.objects.create(name="phone", price="100.00", category_id=category.id, exclude_from_promotions=False)
 
 
 @pytest.fixture
 def excluded_good(db, category) -> Good:
-    return Good.objects.create(
-        name="gift card",
-        price="50.00",
-        category_id=category.id,
-        exclude_from_promotions=True,
-    )
+    return Good.objects.create(name="gift card", price="50.00", category_id=category.id, exclude_from_promotions=True)
 
 
 @pytest.fixture
 def promo_code(db) -> PromoCode:
     return PromoCode.objects.create(
-        code="SUMMER2025",
-        discount="0.1000",
-        expires_at="2026-12-31T23:59:59Z",
-        max_uses=10,
-        category_id=None,
+        code="SUMMER2025", discount="0.1000", expires_at="2026-12-31T23:59:59Z", max_uses=10, category_id=None
     )
 
 
 @pytest.fixture
 def category_promo_code(db, category) -> PromoCode:
     return PromoCode.objects.create(
-        code="ELECTRONICS10",
-        discount="0.1000",
-        expires_at="2026-12-31T23:59:59Z",
-        max_uses=10,
-        category_id=category.id,
+        code="ELECTRONICS10", discount="0.1000", expires_at="2026-12-31T23:59:59Z", max_uses=10, category_id=category.id
     )

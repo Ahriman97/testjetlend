@@ -4,7 +4,9 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from orders.create_order import CreateOrderItemInput, create_order
+from orders.domain.entities.order import OrderItemInput
+from orders.domain.services.order_pricing import OrderPricingService
+from orders.domain.services.promo_code import PromoCodeValidator
 from orders.exceptions import (
     GoodNotFound,
     PromoCodeAlreadyUsedByUser,
@@ -13,7 +15,15 @@ from orders.exceptions import (
     PromoCodeNotFound,
     UserNotFound,
 )
+from orders.repositories import (
+    DjangoGoodRepository,
+    DjangoOrderRepository,
+    DjangoPromoCodeRepository,
+    DjangoPromoCodeUsageRepository,
+    DjangoUserRepository,
+)
 from orders.serializers import CreateOrderResponseSerializer, CreateOrderSerializer
+from orders.use_cases.create_order import CreateOrderUseCase
 
 
 class CreateOrderView(APIView):
@@ -21,14 +31,21 @@ class CreateOrderView(APIView):
         serializer = CreateOrderSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        items = [CreateOrderItemInput(good_id=item["good_id"], quantity=item["quantity"]) for item in data["goods"]]
+        items = [OrderItemInput(good_id=item["good_id"], quantity=item["quantity"]) for item in data["goods"]]
+
+        use_case = CreateOrderUseCase(
+            user_repository=DjangoUserRepository(),
+            good_repository=DjangoGoodRepository(),
+            promo_code_repository=DjangoPromoCodeRepository(),
+            promo_code_usage_repository=DjangoPromoCodeUsageRepository(),
+            order_repository=DjangoOrderRepository(),
+            pricing_service=OrderPricingService(),
+            promo_validator=PromoCodeValidator(),
+        )
 
         try:
-            result = create_order(
-                user_id=data["user_id"],
-                items=items,
-                promo_code=data.get("promo_code"),
-                now=timezone.now(),
+            result = use_case.execute(
+                user_id=data["user_id"], items=items, promo_code=data.get("promo_code"), now=timezone.now()
             )
         except (UserNotFound, GoodNotFound, PromoCodeNotFound) as exc:
             return Response({"detail": exc.detail}, status=status.HTTP_404_NOT_FOUND)
