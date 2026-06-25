@@ -24,7 +24,6 @@ class OrderPricingService:
         order_items: list[Item] = []
         order_price = Decimal("0")
         order_total = Decimal("0")
-        promo_discount = promo_code.discount if promo_code else Decimal("0")
 
         for line in items:
             good = goods_by_id[line.good_id]
@@ -40,10 +39,14 @@ class OrderPricingService:
             order_price += line_subtotal
             order_total += line_total
 
+        order_discount = Decimal("0")
+        if order_price > 0:
+            order_discount = (order_price - order_total) / order_price
+
         return OrderPricingResult(
             items=order_items,
             price=order_price,
-            discount=promo_discount if promo_code else Decimal("0"),
+            discount=order_discount,
             total=order_total,
         )
 

@@ -1,4 +1,7 @@
-from orders.models import Order, PromoCodeUsage
+from decimal import Decimal
+
+from orders.models import Good, Order, PromoCodeUsage
+from orders.serializers import DiscountField
 from tests.factories import make_create_order_request
 
 
@@ -82,6 +85,43 @@ def test_create_order_persists_order_and_promo_usage(client, user, good, promo_c
     assert list(PromoCodeUsage.objects.values("user_id", "promo_code_id")) == [
         {"user_id": user.id, "promo_code_id": promo_code.id}
     ]
+
+
+def test_create_order_applies_category_promo_only_to_matching_good(
+    client, user, category, other_category, category_promo_code
+) -> None:
+    electronics_good = Good.objects.create(
+        name="phone", price="100.00", category=category, exclude_from_promotions=False
+    )
+    books_good = Good.objects.create(
+        name="novel", price="50.00", category=other_category, exclude_from_promotions=False
+    )
+
+    response = client.post(
+        "/orders/",
+        {
+            "user_id": user.id,
+            "goods": [
+                {"good_id": electronics_good.id, "quantity": 1},
+                {"good_id": books_good.id, "quantity": 1},
+            ],
+            "promo_code": "ELECTRONICS10",
+        },
+        format="json",
+    )
+
+    assert response.status_code == 201
+    assert response.json() == {
+        "user_id": user.id,
+        "order_id": Order.objects.get().id,
+        "goods": [
+            {"good_id": electronics_good.id, "quantity": 1, "price": 100, "discount": "0.1", "total": 90},
+            {"good_id": books_good.id, "quantity": 1, "price": 50, "discount": "0", "total": 50},
+        ],
+        "price": 150,
+        "discount": DiscountField().to_representation(Decimal("10") / Decimal("150")),
+        "total": 140,
+    }
 
 
 def test_create_order_rejects_invalid_payload(client) -> None:

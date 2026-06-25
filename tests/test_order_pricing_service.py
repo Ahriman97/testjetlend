@@ -70,8 +70,30 @@ def test_calculate_skips_category_promo_when_category_does_not_match() -> None:
     assert result == OrderPricingResult(
         items=[Item(good_id=1, quantity=1, price=Decimal("100"), discount=Decimal("0"), total=Decimal("100"))],
         price=Decimal("100"),
-        discount=Decimal("0.1"),
+        discount=Decimal("0"),
         total=Decimal("100"),
+    )
+
+
+def test_calculate_applies_category_promo_only_to_matching_items() -> None:
+    service = OrderPricingService()
+    electronics_good = make_good(good_id=1, price=Decimal("100"), category_id=10)
+    books_good = make_good(good_id=2, price=Decimal("50"), category_id=99)
+
+    result = service.calculate(
+        items=[OrderItemInput(good_id=1, quantity=1), OrderItemInput(good_id=2, quantity=1)],
+        goods_by_id={electronics_good.id: electronics_good, books_good.id: books_good},
+        promo_code=make_promo_code(category_id=10),
+    )
+
+    assert result == OrderPricingResult(
+        items=[
+            Item(good_id=1, quantity=1, price=Decimal("100"), discount=Decimal("0.1"), total=Decimal("90")),
+            Item(good_id=2, quantity=1, price=Decimal("50"), discount=Decimal("0"), total=Decimal("50")),
+        ],
+        price=Decimal("150"),
+        discount=Decimal("10") / Decimal("150"),
+        total=Decimal("140"),
     )
 
 
@@ -92,6 +114,6 @@ def test_calculate_sums_multiple_items_with_mixed_discounts() -> None:
             Item(good_id=2, quantity=1, price=Decimal("50"), discount=Decimal("0"), total=Decimal("50")),
         ],
         price=Decimal("150"),
-        discount=Decimal("0.1"),
+        discount=Decimal("10") / Decimal("150"),
         total=Decimal("140"),
     )
