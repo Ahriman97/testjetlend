@@ -1,18 +1,17 @@
-from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
 
 from orders.domain.entities.good import Good
 from orders.domain.entities.order import Item, Order, OrderItemInput
-from orders.domain.entities.promo_code import PromoCode
 from orders.domain.entities.promo_code_usage import PromoCodeUsage
 from orders.domain.entities.user import User
 from orders.domain.services.order_pricing import OrderPricingService
 from orders.domain.services.promo_code import PromoCodeValidator
 from orders.exceptions import GoodNotFound, PromoCodeNotFound, UserNotFound
 from orders.use_cases.create_order import CreateOrderResult, CreateOrderUseCase
-from tests.factories import make_create_order_good_item
+from tests.constants import NOW
+from tests.factories import make_create_order_good_item, make_good, make_promo_code
 from tests.fakes.repositories import (
     FakeGoodRepository,
     FakeOrderRepository,
@@ -21,20 +20,8 @@ from tests.fakes.repositories import (
     FakeUserRepository,
 )
 
-NOW = datetime(2025, 6, 1, tzinfo=UTC)
-FUTURE = datetime(2026, 12, 31, tzinfo=UTC)
 
-
-def _good(good_id: int = 1) -> Good:
-    return Good(id=good_id, price=Decimal("100"), category_id=10, exclude_from_promo_actions=False)
-
-
-def _promo() -> PromoCode:
-    return PromoCode(id=5, code="SUMMER2025", discount=Decimal("0.1"), expires_at=FUTURE, max_uses=10, category_id=None)
-
-
-def _use_case(
-    *,
+def make_create_order_use_case(
     goods: dict[int, Good] | None = None,
     promo_code_repository: FakePromoCodeRepository | None = None,
     promo_code_usage_repository: FakePromoCodeUsageRepository | None = None,
@@ -43,7 +30,7 @@ def _use_case(
 ) -> CreateOrderUseCase:
     return CreateOrderUseCase(
         user_repository=user_repository or FakeUserRepository({1: User(id=1)}),
-        good_repository=FakeGoodRepository(goods or {1: _good()}),
+        good_repository=FakeGoodRepository(goods or {1: make_good(good_id=1)}),
         promo_code_repository=promo_code_repository or FakePromoCodeRepository(),
         promo_code_usage_repository=promo_code_usage_repository or FakePromoCodeUsageRepository(),
         order_repository=order_repository or FakeOrderRepository(),
@@ -54,7 +41,7 @@ def _use_case(
 
 @pytest.mark.django_db
 def test_execute_returns_result_without_promo() -> None:
-    use_case = _use_case()
+    use_case = make_create_order_use_case()
 
     result = use_case.execute(user_id=1, items=[OrderItemInput(good_id=1, quantity=2)], promo_code=None, now=NOW)
 
@@ -71,7 +58,7 @@ def test_execute_returns_result_without_promo() -> None:
 @pytest.mark.django_db
 def test_execute_saves_order_without_promo() -> None:
     order_repository = FakeOrderRepository()
-    use_case = _use_case(order_repository=order_repository)
+    use_case = make_create_order_use_case(order_repository=order_repository)
 
     result = use_case.execute(user_id=1, items=[OrderItemInput(good_id=1, quantity=2)], promo_code=None, now=NOW)
 
@@ -97,8 +84,8 @@ def test_execute_saves_order_without_promo() -> None:
 
 @pytest.mark.django_db
 def test_execute_returns_result_with_promo() -> None:
-    promo = _promo()
-    use_case = _use_case(promo_code_repository=FakePromoCodeRepository({promo.id: promo}))
+    promo = make_promo_code(promo_id=5, code="SUMMER2025")
+    use_case = make_create_order_use_case(promo_code_repository=FakePromoCodeRepository({promo.id: promo}))
 
     result = use_case.execute(
         user_id=1, items=[OrderItemInput(good_id=1, quantity=1)], promo_code="SUMMER2025", now=NOW
@@ -108,7 +95,7 @@ def test_execute_returns_result_with_promo() -> None:
         user_id=1,
         order_id=1,
         goods=[
-            make_create_order_good_item(quantity=1, discount="0.1", total="90"),
+            make_create_order_good_item(quantity=1, discount=Decimal("0.1"), total=Decimal("90")),
         ],
         price=Decimal("100"),
         discount=Decimal("0.1"),
@@ -118,9 +105,9 @@ def test_execute_returns_result_with_promo() -> None:
 
 @pytest.mark.django_db
 def test_execute_saves_order_with_promo() -> None:
-    promo = _promo()
+    promo = make_promo_code(promo_id=5, code="SUMMER2025")
     order_repository = FakeOrderRepository()
-    use_case = _use_case(
+    use_case = make_create_order_use_case(
         promo_code_repository=FakePromoCodeRepository({promo.id: promo}), order_repository=order_repository
     )
 
@@ -132,7 +119,7 @@ def test_execute_saves_order_with_promo() -> None:
         user_id=1,
         order_id=1,
         goods=[
-            make_create_order_good_item(quantity=1, discount="0.1", total="90"),
+            make_create_order_good_item(quantity=1, discount=Decimal("0.1"), total=Decimal("90")),
         ],
         price=Decimal("100"),
         discount=Decimal("0.1"),
@@ -152,9 +139,9 @@ def test_execute_saves_order_with_promo() -> None:
 
 @pytest.mark.django_db
 def test_execute_saves_promo_usage_with_promo() -> None:
-    promo = _promo()
+    promo = make_promo_code(promo_id=5, code="SUMMER2025")
     promo_usage_repository = FakePromoCodeUsageRepository()
-    use_case = _use_case(
+    use_case = make_create_order_use_case(
         promo_code_repository=FakePromoCodeRepository({promo.id: promo}),
         promo_code_usage_repository=promo_usage_repository,
     )
@@ -167,7 +154,7 @@ def test_execute_saves_promo_usage_with_promo() -> None:
         user_id=1,
         order_id=1,
         goods=[
-            make_create_order_good_item(quantity=1, discount="0.1", total="90"),
+            make_create_order_good_item(quantity=1, discount=Decimal("0.1"), total=Decimal("90")),
         ],
         price=Decimal("100"),
         discount=Decimal("0.1"),
@@ -178,7 +165,8 @@ def test_execute_saves_promo_usage_with_promo() -> None:
 
 @pytest.mark.django_db
 def test_execute_raises_good_not_found() -> None:
-    use_case = _use_case(goods={1: _good()})
+    good = make_good(good_id=1)
+    use_case = make_create_order_use_case(goods={good.id: good})
 
     with pytest.raises(GoodNotFound, match="goods not found: 999"):
         use_case.execute(user_id=1, items=[OrderItemInput(good_id=999, quantity=1)], promo_code=None, now=NOW)
@@ -186,7 +174,7 @@ def test_execute_raises_good_not_found() -> None:
 
 @pytest.mark.django_db
 def test_execute_raises_promo_code_not_found() -> None:
-    use_case = _use_case(promo_code_repository=FakePromoCodeRepository())
+    use_case = make_create_order_use_case(promo_code_repository=FakePromoCodeRepository())
 
     with pytest.raises(PromoCodeNotFound, match="promo code not found: UNKNOWN"):
         use_case.execute(user_id=1, items=[OrderItemInput(good_id=1, quantity=1)], promo_code="UNKNOWN", now=NOW)
@@ -194,7 +182,8 @@ def test_execute_raises_promo_code_not_found() -> None:
 
 @pytest.mark.django_db
 def test_execute_raises_user_not_found() -> None:
-    use_case = _use_case(user_repository=FakeUserRepository({1: User(id=1)}))
+    user = User(id=1)
+    use_case = make_create_order_use_case(user_repository=FakeUserRepository({user.id: user}))
 
     with pytest.raises(UserNotFound, match="user with id 999 not found"):
         use_case.execute(user_id=999, items=[OrderItemInput(good_id=1, quantity=1)], promo_code=None, now=NOW)

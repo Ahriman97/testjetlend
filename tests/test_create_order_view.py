@@ -22,7 +22,7 @@ def test_create_order_returns_expected_payload(client, user, good, promo_code) -
 
 def test_create_order_returns_404_when_user_not_found(client, good) -> None:
     response = client.post(
-        "/orders/", make_create_order_request(user_id=999, good_id=good.id, include_promo_code=False), format="json"
+        "/orders/", make_create_order_request(user_id=999, good_id=good.id), format="json"
     )
 
     assert response.status_code == 404
@@ -31,7 +31,7 @@ def test_create_order_returns_404_when_user_not_found(client, good) -> None:
 
 def test_create_order_returns_404_when_good_not_found(client, user) -> None:
     response = client.post(
-        "/orders/", make_create_order_request(user_id=user.id, good_id=999, include_promo_code=False), format="json"
+        "/orders/", make_create_order_request(user_id=user.id, good_id=999), format="json"
     )
 
     assert response.status_code == 404
@@ -41,7 +41,7 @@ def test_create_order_returns_404_when_good_not_found(client, user) -> None:
 def test_create_order_returns_404_when_promo_code_not_found(client, user, good) -> None:
     response = client.post(
         "/orders/",
-        make_create_order_request(user_id=user.id, good_id=good.id),
+        make_create_order_request(user_id=user.id, good_id=good.id, promo_code="UNKNOWN"),
         format="json",
     )
 
