@@ -19,6 +19,7 @@ from tests.fakes.repositories import (
     FakePromoCodeUsageRepository,
     FakeUserRepository,
 )
+from tests.fakes.unit_of_work import FakeUnitOfWork
 
 
 def make_create_order_use_case(
@@ -34,6 +35,7 @@ def make_create_order_use_case(
         promo_code_repository=promo_code_repository or FakePromoCodeRepository(),
         promo_code_usage_repository=promo_code_usage_repository or FakePromoCodeUsageRepository(),
         order_repository=order_repository or FakeOrderRepository(),
+        unit_of_work=FakeUnitOfWork(),
         pricing_service=OrderPricingService(),
         promo_validator=PromoCodeValidator(),
     )

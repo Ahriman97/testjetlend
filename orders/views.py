@@ -23,6 +23,7 @@ from orders.repositories import (
     DjangoUserRepository,
 )
 from orders.serializers import CreateOrderResponseSerializer, CreateOrderSerializer
+from orders.unit_of_work import DjangoUnitOfWork
 from orders.use_cases.create_order import CreateOrderUseCase
 
 
@@ -39,6 +40,7 @@ class CreateOrderView(APIView):
             promo_code_repository=DjangoPromoCodeRepository(),
             promo_code_usage_repository=DjangoPromoCodeUsageRepository(),
             order_repository=DjangoOrderRepository(),
+            unit_of_work=DjangoUnitOfWork(),
             pricing_service=OrderPricingService(),
             promo_validator=PromoCodeValidator(),
         )

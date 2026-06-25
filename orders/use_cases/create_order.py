@@ -2,8 +2,6 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from django.db import transaction
-
 from orders.domain.entities.order import Order, OrderItemInput
 from orders.domain.entities.promo_code import PromoCode
 from orders.domain.entities.promo_code_usage import PromoCodeUsage
@@ -14,6 +12,7 @@ from orders.domain.ports.repositories import (
     PromoCodeUsageRepository,
     UserRepository,
 )
+from orders.domain.ports.unit_of_work import UnitOfWork
 from orders.domain.services.order_pricing import OrderPricingService
 from orders.domain.services.promo_code import PromoCodeValidator
 from orders.exceptions import GoodNotFound
@@ -37,6 +36,7 @@ class CreateOrderUseCase:
         promo_code_repository: PromoCodeRepository,
         promo_code_usage_repository: PromoCodeUsageRepository,
         order_repository: OrderRepository,
+        unit_of_work: UnitOfWork,
         pricing_service: OrderPricingService,
         promo_validator: PromoCodeValidator,
     ) -> None:
@@ -45,6 +45,7 @@ class CreateOrderUseCase:
         self._promo_code_repository = promo_code_repository
         self._promo_code_usage_repository = promo_code_usage_repository
         self._order_repository = order_repository
+        self._unit_of_work = unit_of_work
         self._pricing_service = pricing_service
         self._promo_validator = promo_validator
 
@@ -78,8 +79,7 @@ class CreateOrderUseCase:
 
         pricing = self._pricing_service.calculate(items=items, goods_by_id=goods_by_id, promo_code=promo_code_entity)
 
-        # TODO: Пум пум пум
-        with transaction.atomic():
+        with self._unit_of_work:
             order = self._order_repository.save(
                 Order(
                     user_id=user_id, items=pricing.items, price=pricing.price,
