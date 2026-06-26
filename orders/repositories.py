@@ -18,12 +18,14 @@ from orders.exceptions import (
     PromoCodeNotFound,
     UserNotFound,
 )
-from orders.models import Good as GoodModel
-from orders.models import Order as OrderModel
-from orders.models import OrderItem as OrderItemModel
-from orders.models import PromoCode as PromoCodeModel
-from orders.models import PromoCodeUsage as PromoCodeUsageModel
-from orders.models import User as UserModel
+from orders.models import (
+    GoodModel,
+    OrderItemModel,
+    OrderModel,
+    PromoCodeModel,
+    PromoCodeUsageModel,
+    UserModel,
+)
 
 
 class DjangoUserRepository(UserRepository):

@@ -25,17 +25,17 @@ from tests.fakes.unit_of_work import FakeUnitOfWork
 def make_create_order_use_case(
     *,
     goods: dict[int, Good],
-    promo_code_repository: FakePromoCodeRepository | None = None,
-    promo_code_usage_repository: FakePromoCodeUsageRepository | None = None,
-    user_repository: FakeUserRepository | None = None,
-    order_repository: FakeOrderRepository | None = None,
+    order_repository: FakeOrderRepository,
+    promo_code_usage_repository: FakePromoCodeUsageRepository,
+    promo_code_repository: FakePromoCodeRepository,
+    user_repository: FakeUserRepository,
 ) -> CreateOrderUseCase:
     return CreateOrderUseCase(
-        user_repository=user_repository or FakeUserRepository({1: User(id=1)}),
+        user_repository=user_repository,
         good_repository=FakeGoodRepository(goods),
-        promo_code_repository=promo_code_repository or FakePromoCodeRepository(),
-        promo_code_usage_repository=promo_code_usage_repository or FakePromoCodeUsageRepository(),
-        order_repository=order_repository or FakeOrderRepository(),
+        promo_code_repository=promo_code_repository,
+        promo_code_usage_repository=promo_code_usage_repository,
+        order_repository=order_repository,
         unit_of_work=FakeUnitOfWork(),
         pricing_service=OrderPricingService(),
         promo_validator=PromoCodeValidator(),
@@ -43,16 +43,21 @@ def make_create_order_use_case(
 
 
 @pytest.mark.django_db
-def test_execute_returns_result_without_promo() -> None:
+def test_execute_returns_result_without_promo(
+    order_repository: FakeOrderRepository,
+    promo_code_usage_repository: FakePromoCodeUsageRepository,
+    promo_code_repository: FakePromoCodeRepository,
+    user_repository: FakeUserRepository,
+) -> None:
     price = Decimal("100")
     quantity = 2
     good = make_good(good_id=1, price=price)
-    order_repository = FakeOrderRepository()
-    promo_usage_repository = FakePromoCodeUsageRepository()
     use_case = make_create_order_use_case(
         goods={good.id: good},
         order_repository=order_repository,
-        promo_code_usage_repository=promo_usage_repository,
+        promo_code_usage_repository=promo_code_usage_repository,
+        promo_code_repository=promo_code_repository,
+        user_repository=user_repository,
     )
 
     result = use_case.execute(
@@ -71,20 +76,25 @@ def test_execute_returns_result_without_promo() -> None:
     assert order_repository.orders == [
         Order(user_id=1, items=items, price=Decimal("200"), discount=Decimal("0"), total=Decimal("200"), id=1),
     ]
-    assert promo_usage_repository.usages == []
+    assert promo_code_usage_repository.usages == []
 
 
 @pytest.mark.django_db
-def test_execute_saves_order_without_promo() -> None:
+def test_execute_saves_order_without_promo(
+    order_repository: FakeOrderRepository,
+    promo_code_usage_repository: FakePromoCodeUsageRepository,
+    promo_code_repository: FakePromoCodeRepository,
+    user_repository: FakeUserRepository,
+) -> None:
     price = Decimal("100")
     quantity = 2
     good = make_good(good_id=1, price=price)
-    order_repository = FakeOrderRepository()
-    promo_usage_repository = FakePromoCodeUsageRepository()
     use_case = make_create_order_use_case(
         goods={good.id: good},
         order_repository=order_repository,
-        promo_code_usage_repository=promo_usage_repository,
+        promo_code_usage_repository=promo_code_usage_repository,
+        promo_code_repository=promo_code_repository,
+        user_repository=user_repository,
     )
 
     result = use_case.execute(
@@ -103,23 +113,26 @@ def test_execute_saves_order_without_promo() -> None:
     assert order_repository.orders == [
         Order(user_id=1, items=items, price=Decimal("200"), discount=Decimal("0"), total=Decimal("200"), id=1),
     ]
-    assert promo_usage_repository.usages == []
+    assert promo_code_usage_repository.usages == []
 
 
 @pytest.mark.django_db
-def test_execute_returns_result_with_promo() -> None:
+def test_execute_returns_result_with_promo(
+    order_repository: FakeOrderRepository,
+    promo_code_usage_repository: FakePromoCodeUsageRepository,
+    user_repository: FakeUserRepository,
+) -> None:
     price = Decimal("100")
     quantity = 1
     discount = Decimal("0.1")
     good = make_good(good_id=1, price=price)
     promo = make_promo_code(promo_id=5, code="SUMMER2025", discount=discount)
-    order_repository = FakeOrderRepository()
-    promo_usage_repository = FakePromoCodeUsageRepository()
     use_case = make_create_order_use_case(
         goods={good.id: good},
         promo_code_repository=FakePromoCodeRepository({promo.id: promo}),
         order_repository=order_repository,
-        promo_code_usage_repository=promo_usage_repository,
+        promo_code_usage_repository=promo_code_usage_repository,
+        user_repository=user_repository,
     )
 
     result = use_case.execute(
@@ -138,23 +151,26 @@ def test_execute_returns_result_with_promo() -> None:
     assert order_repository.orders == [
         Order(user_id=1, items=items, price=Decimal("100"), discount=discount, total=Decimal("90"), id=1),
     ]
-    assert promo_usage_repository.usages == [PromoCodeUsage(user_id=1, promo_code_id=promo.id, id=1)]
+    assert promo_code_usage_repository.usages == [PromoCodeUsage(user_id=1, promo_code_id=promo.id, id=1)]
 
 
 @pytest.mark.django_db
-def test_execute_saves_order_with_promo() -> None:
+def test_execute_saves_order_with_promo(
+    order_repository: FakeOrderRepository,
+    promo_code_usage_repository: FakePromoCodeUsageRepository,
+    user_repository: FakeUserRepository,
+) -> None:
     price = Decimal("100")
     quantity = 1
     discount = Decimal("0.1")
     good = make_good(good_id=1, price=price)
     promo = make_promo_code(promo_id=5, code="SUMMER2025", discount=discount)
-    order_repository = FakeOrderRepository()
-    promo_usage_repository = FakePromoCodeUsageRepository()
     use_case = make_create_order_use_case(
         goods={good.id: good},
         promo_code_repository=FakePromoCodeRepository({promo.id: promo}),
         order_repository=order_repository,
-        promo_code_usage_repository=promo_usage_repository,
+        promo_code_usage_repository=promo_code_usage_repository,
+        user_repository=user_repository,
     )
 
     result = use_case.execute(
@@ -173,23 +189,26 @@ def test_execute_saves_order_with_promo() -> None:
     assert order_repository.orders == [
         Order(user_id=1, items=items, price=Decimal("100"), discount=discount, total=Decimal("90"), id=1),
     ]
-    assert promo_usage_repository.usages == [PromoCodeUsage(user_id=1, promo_code_id=promo.id, id=1)]
+    assert promo_code_usage_repository.usages == [PromoCodeUsage(user_id=1, promo_code_id=promo.id, id=1)]
 
 
 @pytest.mark.django_db
-def test_execute_saves_promo_usage_with_promo() -> None:
+def test_execute_saves_promo_usage_with_promo(
+    order_repository: FakeOrderRepository,
+    promo_code_usage_repository: FakePromoCodeUsageRepository,
+    user_repository: FakeUserRepository,
+) -> None:
     price = Decimal("100")
     quantity = 1
     discount = Decimal("0.1")
     good = make_good(good_id=1, price=price)
     promo = make_promo_code(promo_id=5, code="SUMMER2025", discount=discount)
-    order_repository = FakeOrderRepository()
-    promo_usage_repository = FakePromoCodeUsageRepository()
     use_case = make_create_order_use_case(
         goods={good.id: good},
         promo_code_repository=FakePromoCodeRepository({promo.id: promo}),
         order_repository=order_repository,
-        promo_code_usage_repository=promo_usage_repository,
+        promo_code_usage_repository=promo_code_usage_repository,
+        user_repository=user_repository,
     )
 
     result = use_case.execute(
@@ -208,61 +227,73 @@ def test_execute_saves_promo_usage_with_promo() -> None:
     assert order_repository.orders == [
         Order(user_id=1, items=items, price=Decimal("100"), discount=discount, total=Decimal("90"), id=1),
     ]
-    assert promo_usage_repository.usages == [PromoCodeUsage(user_id=1, promo_code_id=promo.id, id=1)]
+    assert promo_code_usage_repository.usages == [PromoCodeUsage(user_id=1, promo_code_id=promo.id, id=1)]
 
 
 @pytest.mark.django_db
-def test_execute_raises_good_not_found() -> None:
+def test_execute_raises_good_not_found(
+    order_repository: FakeOrderRepository,
+    promo_code_usage_repository: FakePromoCodeUsageRepository,
+    promo_code_repository: FakePromoCodeRepository,
+    user_repository: FakeUserRepository,
+) -> None:
     good = make_good(good_id=1)
-    order_repository = FakeOrderRepository()
-    promo_usage_repository = FakePromoCodeUsageRepository()
     use_case = make_create_order_use_case(
         goods={good.id: good},
         order_repository=order_repository,
-        promo_code_usage_repository=promo_usage_repository,
+        promo_code_usage_repository=promo_code_usage_repository,
+        promo_code_repository=promo_code_repository,
+        user_repository=user_repository,
     )
 
     with pytest.raises(GoodNotFound, match="goods not found: 999"):
         use_case.execute(user_id=1, items=[OrderItemInput(good_id=999, quantity=1)], promo_code=None, now=NOW)
 
     assert order_repository.orders == []
-    assert promo_usage_repository.usages == []
+    assert promo_code_usage_repository.usages == []
 
 
 @pytest.mark.django_db
-def test_execute_raises_promo_code_not_found() -> None:
+def test_execute_raises_promo_code_not_found(
+    order_repository: FakeOrderRepository,
+    promo_code_usage_repository: FakePromoCodeUsageRepository,
+    promo_code_repository: FakePromoCodeRepository,
+    user_repository: FakeUserRepository,
+) -> None:
     good = make_good(good_id=1)
-    order_repository = FakeOrderRepository()
-    promo_usage_repository = FakePromoCodeUsageRepository()
     use_case = make_create_order_use_case(
         goods={good.id: good},
-        promo_code_repository=FakePromoCodeRepository(),
         order_repository=order_repository,
-        promo_code_usage_repository=promo_usage_repository,
+        promo_code_usage_repository=promo_code_usage_repository,
+        promo_code_repository=promo_code_repository,
+        user_repository=user_repository,
     )
 
     with pytest.raises(PromoCodeNotFound, match="promo code not found: UNKNOWN"):
         use_case.execute(user_id=1, items=[OrderItemInput(good_id=good.id, quantity=1)], promo_code="UNKNOWN", now=NOW)
 
     assert order_repository.orders == []
-    assert promo_usage_repository.usages == []
+    assert promo_code_usage_repository.usages == []
 
 
 @pytest.mark.django_db
-def test_execute_raises_user_not_found() -> None:
+def test_execute_raises_user_not_found(
+    order_repository: FakeOrderRepository,
+    promo_code_usage_repository: FakePromoCodeUsageRepository,
+    promo_code_repository: FakePromoCodeRepository,
+) -> None:
     user = User(id=1)
     good = make_good(good_id=1)
-    order_repository = FakeOrderRepository()
-    promo_usage_repository = FakePromoCodeUsageRepository()
     use_case = make_create_order_use_case(
         goods={good.id: good},
-        user_repository=FakeUserRepository({user.id: user}),
         order_repository=order_repository,
-        promo_code_usage_repository=promo_usage_repository,
+        promo_code_usage_repository=promo_code_usage_repository,
+        promo_code_repository=promo_code_repository,
+        user_repository=FakeUserRepository({user.id: user}),
     )
 
     with pytest.raises(UserNotFound, match="user with id 999 not found"):
         use_case.execute(user_id=999, items=[OrderItemInput(good_id=good.id, quantity=1)], promo_code=None, now=NOW)
 
     assert order_repository.orders == []
-    assert promo_usage_repository.usages == []
+    assert promo_code_usage_repository.usages == []

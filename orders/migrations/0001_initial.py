@@ -13,7 +13,7 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.CreateModel(
-            name='Category',
+            name='CategoryModel',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('name', models.CharField(max_length=255)),
@@ -23,7 +23,7 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
-            name='Order',
+            name='OrderModel',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('price', models.DecimalField(decimal_places=2, max_digits=12)),
@@ -36,7 +36,7 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
-            name='User',
+            name='UserModel',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
             ],
@@ -45,58 +45,58 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
-            name='Good',
+            name='GoodModel',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('name', models.CharField(max_length=255)),
                 ('price', models.DecimalField(decimal_places=2, max_digits=12)),
                 ('exclude_from_promotions', models.BooleanField(default=False)),
-                ('category', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='goods', to='orders.category')),
+                ('category', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='goods', to='orders.categorymodel')),
             ],
             options={
                 'db_table': 'goods',
             },
         ),
         migrations.CreateModel(
-            name='OrderItem',
+            name='OrderItemModel',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('quantity', models.PositiveIntegerField()),
                 ('price', models.DecimalField(decimal_places=2, max_digits=12)),
                 ('discount', models.DecimalField(decimal_places=4, max_digits=5)),
                 ('total', models.DecimalField(decimal_places=2, max_digits=12)),
-                ('good', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='orders.good')),
-                ('order', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='items', to='orders.order')),
+                ('good', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='orders.goodmodel')),
+                ('order', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='items', to='orders.ordermodel')),
             ],
             options={
                 'db_table': 'order_items',
             },
         ),
         migrations.CreateModel(
-            name='PromoCode',
+            name='PromoCodeModel',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('code', models.CharField(max_length=64, unique=True)),
                 ('discount', models.DecimalField(decimal_places=4, max_digits=5)),
                 ('expires_at', models.DateTimeField()),
                 ('max_uses', models.PositiveIntegerField()),
-                ('category', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='promo_codes', to='orders.category')),
+                ('category', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='promo_codes', to='orders.categorymodel')),
             ],
             options={
                 'db_table': 'promo_codes',
             },
         ),
         migrations.AddField(
-            model_name='order',
+            model_name='ordermodel',
             name='user',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='orders', to='orders.user'),
+            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='orders', to='orders.usermodel'),
         ),
         migrations.CreateModel(
-            name='PromoCodeUsage',
+            name='PromoCodeUsageModel',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('promo_code', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='usages', to='orders.promocode')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='promo_code_usages', to='orders.user')),
+                ('promo_code', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='usages', to='orders.promocodemodel')),
+                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='promo_code_usages', to='orders.usermodel')),
             ],
             options={
                 'db_table': 'promo_code_usages',
