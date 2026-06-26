@@ -36,7 +36,7 @@ class CreateOrderSerializer(serializers.Serializer):
         return value
 
 
-class CreateOrderGoodLineResponseSerializer(serializers.Serializer):
+class CreateOrderGoodItemResponseSerializer(serializers.Serializer):
     good_id = serializers.IntegerField()
     quantity = serializers.IntegerField()
     price = AmountField()
@@ -47,7 +47,7 @@ class CreateOrderGoodLineResponseSerializer(serializers.Serializer):
 class CreateOrderResponseSerializer(serializers.Serializer):
     user_id = serializers.IntegerField()
     order_id = serializers.IntegerField()
-    goods = CreateOrderGoodLineResponseSerializer(many=True)
+    goods = CreateOrderGoodItemResponseSerializer(many=True)
     price = AmountField()
     discount = DiscountField()
     total = AmountField()

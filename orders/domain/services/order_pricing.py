@@ -25,19 +25,19 @@ class OrderPricingService:
         order_price = Decimal("0")
         order_total = Decimal("0")
 
-        for line in items:
-            good = goods_by_id[line.good_id]
-            line_discount = self._item_discount(good, promo_code)
-            line_subtotal = good.price * line.quantity
-            line_total = line_subtotal * (Decimal("1") - line_discount)
+        for item in items:
+            good = goods_by_id[item.good_id]
+            item_discount = self._item_discount(good, promo_code)
+            item_subtotal = good.price * item.quantity
+            item_total = item_subtotal * (Decimal("1") - item_discount)
             order_items.append(
                 Item(
-                    good_id=line.good_id, quantity=line.quantity, price=good.price,
-                    discount=line_discount, total=line_total,
+                    good_id=item.good_id, quantity=item.quantity, price=good.price,
+                    discount=item_discount, total=item_total,
                 )
             )
-            order_price += line_subtotal
-            order_total += line_total
+            order_price += item_subtotal
+            order_total += item_total
 
         order_discount = Decimal("0")
         if order_price > 0:

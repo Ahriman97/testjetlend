@@ -38,23 +38,6 @@ def make_promo_code(
     )
 
 
-def make_create_order_good_item(
-    *,
-    good_id: int = 1,
-    quantity: int = 2,
-    price: Decimal = Decimal("100"),
-    discount: Decimal = Decimal("0"),
-    total: Decimal = Decimal("200"),
-) -> dict[str, int | Decimal]:
-    return {
-        "good_id": good_id,
-        "quantity": quantity,
-        "price": price,
-        "discount": discount,
-        "total": total,
-    }
-
-
 def make_create_order_request(user_id: int, good_id: int, quantity: int = 1, promo_code: str | None = None) -> dict:
     payload: dict = {"user_id": user_id, "goods": [{"good_id": good_id, "quantity": quantity}]}
     if promo_code is not None:

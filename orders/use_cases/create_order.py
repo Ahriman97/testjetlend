@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from orders.domain.entities.order import Order, OrderItemInput
+from orders.domain.entities.order import Item, Order, OrderItemInput
 from orders.domain.entities.promo_code import PromoCode
 from orders.domain.entities.promo_code_usage import PromoCodeUsage
 from orders.domain.ports.repositories import (
@@ -22,7 +22,7 @@ from orders.exceptions import GoodNotFound
 class CreateOrderResult:
     user_id: int
     order_id: int
-    goods: list[dict[str, object]]
+    goods: list[Item]
     price: Decimal
     discount: Decimal
     total: Decimal
@@ -95,13 +95,7 @@ class CreateOrderUseCase:
         return CreateOrderResult(
             user_id=user_id,
             order_id=order.id,
-            goods=[
-                {
-                    "good_id": line.good_id, "quantity": line.quantity, "price": line.price,
-                    "discount": line.discount, "total": line.total,
-                }
-                for line in pricing.items
-            ],
+            goods=pricing.items,
             price=pricing.price,
             discount=pricing.discount,
             total=pricing.total,

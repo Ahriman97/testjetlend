@@ -11,7 +11,7 @@ from orders.domain.services.promo_code import PromoCodeValidator
 from orders.exceptions import GoodNotFound, PromoCodeNotFound, UserNotFound
 from orders.use_cases.create_order import CreateOrderResult, CreateOrderUseCase
 from tests.constants import NOW
-from tests.factories import make_create_order_good_item, make_good, make_promo_code
+from tests.factories import make_good, make_promo_code
 from tests.fakes.repositories import (
     FakeGoodRepository,
     FakeOrderRepository,
@@ -50,7 +50,7 @@ def test_execute_returns_result_without_promo() -> None:
     assert result == CreateOrderResult(
         user_id=1,
         order_id=1,
-        goods=[make_create_order_good_item()],
+        goods=[Item(good_id=1, quantity=2, price=Decimal("100"), discount=Decimal("0"), total=Decimal("200"))],
         price=Decimal("200"),
         discount=Decimal("0"),
         total=Decimal("200"),
@@ -67,7 +67,7 @@ def test_execute_saves_order_without_promo() -> None:
     assert result == CreateOrderResult(
         user_id=1,
         order_id=1,
-        goods=[make_create_order_good_item()],
+        goods=[Item(good_id=1, quantity=2, price=Decimal("100"), discount=Decimal("0"), total=Decimal("200"))],
         price=Decimal("200"),
         discount=Decimal("0"),
         total=Decimal("200"),
@@ -96,9 +96,7 @@ def test_execute_returns_result_with_promo() -> None:
     assert result == CreateOrderResult(
         user_id=1,
         order_id=1,
-        goods=[
-            make_create_order_good_item(quantity=1, discount=Decimal("0.1"), total=Decimal("90")),
-        ],
+        goods=[Item(good_id=1, quantity=1, price=Decimal("100"), discount=Decimal("0.1"), total=Decimal("90"))],
         price=Decimal("100"),
         discount=Decimal("0.1"),
         total=Decimal("90"),
@@ -120,9 +118,7 @@ def test_execute_saves_order_with_promo() -> None:
     assert result == CreateOrderResult(
         user_id=1,
         order_id=1,
-        goods=[
-            make_create_order_good_item(quantity=1, discount=Decimal("0.1"), total=Decimal("90")),
-        ],
+        goods=[Item(good_id=1, quantity=1, price=Decimal("100"), discount=Decimal("0.1"), total=Decimal("90"))],
         price=Decimal("100"),
         discount=Decimal("0.1"),
         total=Decimal("90"),
@@ -155,9 +151,7 @@ def test_execute_saves_promo_usage_with_promo() -> None:
     assert result == CreateOrderResult(
         user_id=1,
         order_id=1,
-        goods=[
-            make_create_order_good_item(quantity=1, discount=Decimal("0.1"), total=Decimal("90")),
-        ],
+        goods=[Item(good_id=1, quantity=1, price=Decimal("100"), discount=Decimal("0.1"), total=Decimal("90"))],
         price=Decimal("100"),
         discount=Decimal("0.1"),
         total=Decimal("90"),
