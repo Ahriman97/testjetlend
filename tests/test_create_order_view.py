@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from orders.models import Good, Order, PromoCodeUsage
+from orders.models import Good, Order, OrderItem, PromoCodeUsage
 from orders.serializers import DiscountField
 from tests.factories import make_create_order_request
 
@@ -21,6 +21,23 @@ def test_create_order_returns_expected_payload(client, user, good, promo_code) -
         "discount": "0.1",
         "total": 180,
     }
+    order = Order.objects.get()
+    assert order.user_id == user.id
+    assert order.price == Decimal("200")
+    assert order.discount == Decimal("0.1")
+    assert order.total == Decimal("180")
+    assert list(order.items.order_by("good_id").values("good_id", "quantity", "price", "discount", "total")) == [
+        {
+            "good_id": good.id,
+            "quantity": 2,
+            "price": Decimal("100.00"),
+            "discount": Decimal("0.1000"),
+            "total": Decimal("180.00"),
+        }
+    ]
+    assert list(PromoCodeUsage.objects.values("user_id", "promo_code_id")) == [
+        {"user_id": user.id, "promo_code_id": promo_code.id}
+    ]
 
 
 def test_create_order_returns_404_when_user_not_found(client, good) -> None:
@@ -30,6 +47,8 @@ def test_create_order_returns_404_when_user_not_found(client, good) -> None:
 
     assert response.status_code == 404
     assert response.json() == {"detail": "user with id 999 not found"}
+    assert not Order.objects.exists()
+    assert not PromoCodeUsage.objects.exists()
 
 
 def test_create_order_returns_404_when_good_not_found(client, user) -> None:
@@ -39,6 +58,8 @@ def test_create_order_returns_404_when_good_not_found(client, user) -> None:
 
     assert response.status_code == 404
     assert response.json() == {"detail": "goods not found: 999"}
+    assert not Order.objects.exists()
+    assert not PromoCodeUsage.objects.exists()
 
 
 def test_create_order_returns_404_when_promo_code_not_found(client, user, good) -> None:
@@ -50,6 +71,8 @@ def test_create_order_returns_404_when_promo_code_not_found(client, user, good) 
 
     assert response.status_code == 404
     assert response.json() == {"detail": "promo code not found: UNKNOWN"}
+    assert not Order.objects.exists()
+    assert not PromoCodeUsage.objects.exists()
 
 
 def test_create_order_returns_400_for_promo_validation_error(client, user, good, promo_code) -> None:
@@ -64,6 +87,8 @@ def test_create_order_returns_400_for_promo_validation_error(client, user, good,
 
     assert response.status_code == 400
     assert response.json() == {"detail": "promo code expired"}
+    assert not Order.objects.exists()
+    assert not PromoCodeUsage.objects.exists()
 
 
 def test_create_order_persists_order_and_promo_usage(client, user, good, promo_code) -> None:
@@ -82,6 +107,20 @@ def test_create_order_persists_order_and_promo_usage(client, user, good, promo_c
         "discount": "0.1",
         "total": 180,
     }
+    order = Order.objects.get()
+    assert order.user_id == user.id
+    assert order.price == Decimal("200")
+    assert order.discount == Decimal("0.1")
+    assert order.total == Decimal("180")
+    assert list(order.items.order_by("good_id").values("good_id", "quantity", "price", "discount", "total")) == [
+        {
+            "good_id": good.id,
+            "quantity": 2,
+            "price": Decimal("100.00"),
+            "discount": Decimal("0.1000"),
+            "total": Decimal("180.00"),
+        }
+    ]
     assert list(PromoCodeUsage.objects.values("user_id", "promo_code_id")) == [
         {"user_id": user.id, "promo_code_id": promo_code.id}
     ]
@@ -122,6 +161,29 @@ def test_create_order_applies_category_promo_only_to_matching_good(
         "discount": DiscountField().to_representation(Decimal("10") / Decimal("150")),
         "total": 140,
     }
+    order = Order.objects.get()
+    assert order.user_id == user.id
+    assert order.price == Decimal("150.00")
+    assert order.total == Decimal("140.00")
+    assert list(order.items.order_by("good_id").values("good_id", "quantity", "price", "discount", "total")) == [
+        {
+            "good_id": electronics_good.id,
+            "quantity": 1,
+            "price": Decimal("100.00"),
+            "discount": Decimal("0.1000"),
+            "total": Decimal("90.00"),
+        },
+        {
+            "good_id": books_good.id,
+            "quantity": 1,
+            "price": Decimal("50.00"),
+            "discount": Decimal("0.0000"),
+            "total": Decimal("50.00"),
+        },
+    ]
+    assert list(PromoCodeUsage.objects.values("user_id", "promo_code_id")) == [
+        {"user_id": user.id, "promo_code_id": category_promo_code.id}
+    ]
 
 
 def test_create_order_rejects_invalid_payload(client) -> None:
